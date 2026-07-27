@@ -1,0 +1,29 @@
+<div class="result-content" data-correct="{{ 'true' if result else 'false' }}">
+    <span class="result-content__icon">✦</span>
+    {{ message }}
+</div>
+
+<style>
+
+    .result-content {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+
+        font-weight: 600;
+    }
+
+    .result-content[data-correct="true"] {
+        color: #a9e0ac;
+    }
+
+    .result-content[data-correct="false"] {
+        color: #ecab9f;
+    }
+
+    .result-content__icon {
+        font-size: 16px;
+    }
+
+</style>

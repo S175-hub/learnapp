@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% block title %}Рейтинг{% endblock %}
+
+{% block content %}
+
+{% set sorted_users = users|sort(attribute='points', reverse=True) %}
+{% set podium = sorted_users[:3] %}
+{% set rest = sorted_users[3:] %}
+
+<h1 class="rating-title">Рейтинг</h1>
+
+{% if podium|length == 3 %}
+<div class="podium">
+
+    <div class="podium-spot podium-spot--2">
+        <div class="podium-avatar podium-avatar--silver">
+            <svg viewBox="0 0 24 24" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="3.6" />
+                <path d="M5 20 c0 -4.5 3.2 -7 7 -7 s7 2.5 7 7" />
+            </svg>
+        </div>
+        <span class="podium-name">{{ podium[1].nickname }}</span>
+        <span class="podium-points">{{ podium[1].points }}</span>
+        <div class="podium-block podium-block--silver">2</div>
+    </div>
+
+    <div class="podium-spot podium-spot--1">
+        <div class="podium-avatar podium-avatar--gold">
+            <svg viewBox="0 0 24 24" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="3.6" />
+                <path d="M5 20 c0 -4.5 3.2 -7 7 -7 s7 2.5 7 7" />
+            </svg>
+        </div>
+        <span class="podium-name">{{ podium[0].nickname }}</span>
+        <span class="podium-points">{{ podium[0].points }}</span>
+        <div class="podium-block podium-block--gold">1</div>
+    </div>
+
+    <div class="podium-spot podium-spot--3">
+        <div class="podium-avatar podium-avatar--bronze">
+            <svg viewBox="0 0 24 24" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="3.6" />
+                <path d="M5 20 c0 -4.5 3.2 -7 7 -7 s7 2.5 7 7" />
+            </svg>
+        </div>
+        <span class="podium-name">{{ podium[2].nickname }}</span>
+        <span class="podium-points">{{ podium[2].points }}</span>
+        <div class="podium-block podium-block--bronze">3</div>
+    </div>
+
+</div>
+{% endif %}
+
+<div class="rating-list glass">
+
+    {% for u in rest %}
+
+    {% set higher_points = sorted_users | selectattr('points', 'gt', u.points) | map(attribute='points') | unique | list %}
+    {% set place = higher_points | length + 1 %}
+
+    <div class="rating-row">
+
+        <div class="rating-row__left">
+            <span class="rating-row__place">{{ place }}</span>
+
+            <div class="rating-row__avatar">
+                <svg viewBox="0 0 24 24" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="8" r="3.6" />
+                    <path d="M5 20 c0 -4.5 3.2 -7 7 -7 s7 2.5 7 7" />
+                </svg>
+            </div>
+
+            <span class="rating-row__name">{{ u.nickname }}</span>
+        </div>
+
+        <span class="rating-row__points">{{ u.points }}</span>
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+<style>
+
+    .rating-title {
+        text-align: center;
+        margin-bottom: 26px;
+        font-size: 22px;
+    }
+
+    /* пьедестал */
+
+    .podium {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 14px;
+
+        margin-bottom: 26px;
+    }
+
+    .podium-spot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 96px;
+    }
+
+    .podium-avatar {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        margin-bottom: 8px;
+
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .podium-spot--1 .podium-avatar {
+        width: 64px;
+        height: 64px;
+    }
+
+    .podium-avatar svg {
+        width: 28px;
+        height: 28px;
+        stroke: #3a2c05;
+        fill: none;
+    }
+
+    .podium-avatar--gold {
+        background: linear-gradient(160deg, var(--gold-soft), var(--gold));
+        box-shadow: 0 0 16px rgba(212, 175, 55, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .podium-avatar--silver {
+        background: linear-gradient(160deg, #eef1ef, #b9c2bd);
+        box-shadow: 0 0 12px rgba(185, 194, 189, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .podium-avatar--bronze {
+        background: linear-gradient(160deg, #e3a679, #a5602f);
+        box-shadow: 0 0 12px rgba(165, 96, 47, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+
+    .podium-name {
+        font-family: 'Comfortaa', sans-serif;
+        font-weight: 700;
+        font-size: 13px;
+        text-align: center;
+
+        max-width: 90px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .podium-points {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-bottom: 10px;
+    }
+
+    .podium-block {
+        width: 100%;
+
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding-top: 8px;
+
+        border-radius: 12px 12px 0 0;
+
+        font-family: 'Comfortaa', sans-serif;
+        font-weight: 700;
+        font-size: 15px;
+        color: #3a2c05;
+    }
+
+    .podium-block--gold {
+        height: 90px;
+        background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+        box-shadow: 0 0 20px rgba(212, 175, 55, 0.45);
+    }
+
+    .podium-block--silver {
+        height: 66px;
+        background: linear-gradient(180deg, #eef1ef, #b9c2bd);
+    }
+
+    .podium-block--bronze {
+        height: 50px;
+        background: linear-gradient(180deg, #e3a679, #a5602f);
+        color: #3a1f0c;
+    }
+
+    /* список остальных */
+
+    .rating-list {
+        padding: 6px 18px;
+    }
+
+    .rating-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .rating-row:last-child {
+        border-bottom: none;
+    }
+
+    .rating-row__left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .rating-row__place {
+        width: 22px;
+        font-size: 13px;
+        color: var(--text-muted);
+        text-align: center;
+    }
+
+    .rating-row__avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        background: rgba(212, 175, 55, 0.18);
+        border: 1px solid var(--gold-dim);
+    }
+
+    .rating-row__avatar svg {
+        width: 18px;
+        height: 18px;
+        stroke: var(--gold-soft);
+        fill: none;
+    }
+
+    .rating-row__name {
+        font-size: 14px;
+    }
+
+    .rating-row__points {
+        font-weight: 600;
+        color: var(--gold-soft);
+        font-size: 14px;
+    }
+
+</style>
+
+{% endblock %}

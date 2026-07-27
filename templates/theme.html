@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+
+{% block title %}Тема{% endblock %}
+
+{% block content %}
+
+<div class="quiz" id="quiz" data-total="{{ questions|length }}">
+
+    <div class="quiz-progress">
+        <div class="progress-bar">
+            <div class="progress-bar__fill" id="quiz-progress-fill" style="width: {{ (100 / questions|length)|round(1) if questions|length else 0 }}%;"></div>
+        </div>
+        <span class="quiz-progress__label" id="quiz-progress-label">1 / {{ questions|length }}</span>
+    </div>
+
+    {% for question in questions %}
+    <div class="question-slide {% if loop.first %}is-active{% endif %}" data-index="{{ loop.index0 }}">
+
+        <h2 class="question-text">{{ question.question_text }}</h2>
+
+        <form class="answers" data-question-id="{{ question.id }}">
+
+            {% for answer in question.answers %}
+            <label class="answer">
+                <input type="radio" name="q-{{ question.id }}" value="{{ answer.id }}" class="answer__input">
+                <span class="answer__circle"></span>
+                <span class="answer__text">{{ answer.answer_text }}</span>
+            </label>
+            {% endfor %}
+
+        </form>
+
+        <button class="btn-gold answer-submit" disabled>Ответить</button>
+
+        <div class="result-box" hidden></div>
+
+        <button class="btn-gold btn-gold--ghost next-question" hidden>Далее</button>
+
+    </div>
+    {% endfor %}
+
+    <div class="question-slide quiz-finish">
+        <h2 class="question-text">Тема пройдена 🌲</h2>
+        <a href="/map"><button class="btn-gold">Вернуться к карте</button></a>
+    </div>
+
+</div>
+
+<style>
+
+    .quiz {
+        max-width: 100%;
+    }
+
+    /* прогресс */
+
+    .quiz-progress {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+
+        margin-bottom: 28px;
+    }
+
+    .quiz-progress__label {
+        font-size: 12px;
+        color: var(--text-muted);
+        white-space: nowrap;
+    }
+
+    /* слайд вопроса */
+
+    .question-slide {
+        display: none;
+    }
+
+    .question-slide.is-active {
+        display: block;
+        animation: fade-in 0.25s ease;
+    }
+
+    @keyframes fade-in {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .question-text {
+        font-size: 18px;
+        line-height: 1.4;
+        margin-bottom: 22px;
+    }
+
+    /* варианты ответа */
+
+    .answers {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+
+        margin-bottom: 22px;
+    }
+
+    .answer {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+
+        padding: 14px 16px;
+
+        background: var(--glass-bg);
+        backdrop-filter: blur(var(--glass-blur));
+        -webkit-backdrop-filter: blur(var(--glass-blur));
+        border: 1px solid var(--glass-border);
+        border-radius: var(--radius-md);
+
+        cursor: pointer;
+        transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .answer:has(.answer__input:checked) {
+        border-color: var(--gold);
+        background: rgba(212, 175, 55, 0.1);
+    }
+
+    .answer__input {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .answer__circle {
+        flex: 0 0 auto;
+        width: 22px;
+        height: 22px;
+
+        border-radius: 50%;
+        border: 2px solid var(--text-muted);
+
+        transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .answer__input:checked + .answer__circle {
+        border-color: var(--gold);
+        background: linear-gradient(160deg, var(--gold-soft), var(--gold));
+        box-shadow: 0 0 10px rgba(212, 175, 55, 0.6);
+    }
+
+    .answer__text {
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
+    /* заблокированные ответы */
+    .answers.is-locked .answer {
+        pointer-events: none;
+        opacity: 0.75;
+    }
+
+    /* подсветка ответа после проверки */
+    .answer.is-correct {
+        border-color: #6fbf73;
+        background: rgba(111, 191, 115, 0.12);
+    }
+
+    .answer.is-correct .answer__circle {
+        border-color: #6fbf73;
+        background: linear-gradient(160deg, #a9e0ac, #6fbf73);
+        box-shadow: 0 0 10px rgba(111, 191, 115, 0.5);
+    }
+
+    .answer.is-wrong .answer__circle {
+        border-color: #d97a6c;
+        background: linear-gradient(160deg, #ecab9f, #d97a6c);
+        box-shadow: 0 0 10px rgba(217, 122, 108, 0.5);
+    }
+
+    /* кнопки */
+
+    .btn-gold {
+        width: 100%;
+        padding: 14px;
+
+        border: none;
+        border-radius: var(--radius-md);
+
+        font-family: 'Rubik', sans-serif;
+        font-weight: 600;
+        font-size: 15px;
+
+        color: #3a2c05;
+        background: linear-gradient(160deg, var(--gold-soft), var(--gold));
+        box-shadow: 0 0 16px rgba(212, 175, 55, 0.35);
+
+        cursor: pointer;
+        transition: opacity 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-gold:active {
+        transform: scale(0.98);
+    }
+
+    .btn-gold:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+
+    .btn-gold--ghost {
+        margin-top: 12px;
+        color: var(--gold-soft);
+        background: var(--glass-bg-strong);
+        border: 1px solid var(--gold);
+        box-shadow: none;
+    }
+
+    /* результат */
+
+    .result-box {
+        margin-top: 16px;
+        padding: 14px 16px;
+
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: var(--radius-md);
+        font-size: 14px;
+        text-align: center;
+    }
+
+    .quiz-finish {
+        text-align: center;
+    }
+
+    .quiz-finish .question-text {
+        margin-bottom: 26px;
+    }
+
+</style>
+
+<script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const quiz = document.getElementById("quiz");
+        const total = parseInt(quiz.dataset.total, 10);
+        const slides = Array.from(quiz.querySelectorAll(".question-slide[data-index]"));
+        const finish = quiz.querySelector(".quiz-finish");
+        const progressFill = document.getElementById("quiz-progress-fill");
+        const progressLabel = document.getElementById("quiz-progress-label");
+
+        let currentIndex = 0;
+
+        function updateProgress(index) {
+            const percent = total ? ((index + 1) / total) * 100 : 0;
+            progressFill.style.width = percent + "%";
+            progressLabel.textContent = (index + 1) + " / " + total;
+        }
+
+        function showSlide(index) {
+            slides.forEach(s => s.classList.remove("is-active"));
+            finish.classList.remove("is-active");
+
+            if (index >= slides.length) {
+                finish.classList.add("is-active");
+                progressFill.style.width = "100%";
+                progressLabel.textContent = total + " / " + total;
+                return;
+            }
+
+            slides[index].classList.add("is-active");
+            updateProgress(index);
+        }
+
+        slides.forEach(slide => {
+
+            const form = slide.querySelector(".answers");
+            const submitBtn = slide.querySelector(".answer-submit");
+            const nextBtn = slide.querySelector(".next-question");
+            const resultBox = slide.querySelector(".result-box");
+
+            form.addEventListener("change", () => {
+                submitBtn.disabled = !form.querySelector(".answer__input:checked");
+
+                form.querySelectorAll(".answer.is-wrong").forEach(a => a.classList.remove("is-wrong"));
+                resultBox.hidden = true;
+            });
+
+            submitBtn.addEventListener("click", async () => {
+
+                const selected = form.querySelector(".answer__input:checked");
+                if (!selected) return;
+
+                submitBtn.disabled = true;
+
+                try {
+
+                    const response = await fetch(
+                        "/task/" + form.dataset.questionId + "/" + selected.value + "/check",
+                        {
+                            method: "POST"
+                        }
+                    );
+
+                    const html = await response.text();
+
+                    resultBox.innerHTML = html;
+                    resultBox.hidden = false;
+
+                    const selectedLabel = selected.closest(".answer");
+                    const resultNode = resultBox.querySelector("[data-correct]");
+                    const isCorrect = resultNode ? resultNode.dataset.correct === "true" : false;
+
+                    if (isCorrect) {
+
+                        form.classList.add("is-locked");
+                        selectedLabel.classList.add("is-correct");
+
+                        submitBtn.hidden = true;
+                        nextBtn.hidden = false;
+
+                    } else {
+
+                        selectedLabel.classList.add("is-wrong");
+                        submitBtn.disabled = true;
+
+                    }
+
+                } catch (err) {
+                    resultBox.hidden = false;
+                    resultBox.textContent = "Не получилось проверить ответ, попробуй ещё раз.";
+                    submitBtn.disabled = false;
+                }
+
+            });
+
+            nextBtn.addEventListener("click", () => {
+                currentIndex += 1;
+                showSlide(currentIndex);
+            });
+
+        });
+
+        if (total > 0) {
+            updateProgress(0);
+        }
+
+    });
+
+</script>
+
+{% endblock %}

@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+
+{% block title %}Карта{% endblock %}
+
+{% block content %}
+
+<h1 class="map-title">Карта тем</h1>
+
+<div class="map">
+
+    {% for theme in themes %}
+    {% set status = theme.status|default('current') %}
+    {% set prev_progress = themes[loop.index0 - 1].theme_progress|default(0) if not loop.first else 100 %}
+    {% set can_start = loop.first or prev_progress >= 50 %}
+    {% set has_progress = theme.theme_progress|default(0) > 0 %}
+    {% set start_label = 'Пройти заново' if has_progress else 'Старт' %}
+
+    <div class="level-container">
+
+        {% if status == 'locked' %}
+
+        <button class="level level--locked" disabled aria-label="Тема ещё закрыта">
+            <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="11" width="14" height="9" rx="2" />
+                <path d="M8 11 V7 a4 4 0 0 1 8 0 V11" />
+            </svg>
+        </button>
+
+        {% else %}
+
+        <button
+                class="level {% if status == 'done' %}level--done{% else %}level--current{% endif %}"
+                id="level-{{ theme.id }}"
+                onclick="openTheme('{{ theme.id }}')">
+            {{ theme.id }}
+        </button>
+
+        {% endif %}
+
+        <div class="theme-card glass" id="card-{{ theme.id }}">
+
+            <div class="theme-card__progress">
+                <div class="progress-bar">
+                    <div class="progress-bar__fill" style="width: {{ theme.theme_progress|default(0) }}%;"></div>
+                </div>
+                <span class="theme-card__progress-label">{{ theme.theme_progress|default(0) }}%</span>
+            </div>
+
+            <h3>{{ theme.theme_name }}</h3>
+
+            {% if can_start %}
+                {% if has_progress %}
+                <form method="POST" action="/theme/{{ theme.id }}/restart">
+                    <button type="submit" class="theme-card__start">{{ start_label }}</button>
+                </form>
+                {% else %}
+                <a href="/theme/{{ theme.id }}">
+                    <button class="theme-card__start">{{ start_label }}</button>
+                </a>
+                {% endif %}
+            {% else %}
+            <button class="theme-card__start theme-card__start--locked" disabled>{{ start_label }}</button>
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    {% endfor %}
+
+    <div class="map-fog">
+        <span>дальше — туман, тут ещё варю темы</span>
+    </div>
+
+</div>
+
+<style>
+
+    .map-title {
+        text-align: center;
+        margin-bottom: 34px;
+        font-size: 22px;
+    }
+
+    .map {
+        position: relative;
+
+        display: flex;
+        flex-direction: column-reverse;
+        align-items: center;
+        gap: 46px;
+
+        min-height: 1500px;
+        padding-top: 40px;
+
+        visibility: hidden;
+    }
+
+    .map.is-ready {
+        visibility: visible;
+    }
+
+    .level-container {
+        position: relative;
+        z-index: 1;
+    }
+
+    /* контейнер с карточкой */
+    .level-container.is-active {
+        z-index: 50;
+    }
+
+    /* изгиб тропинки */
+    .level-container:nth-child(8n+1) { transform: translateX(0); }
+    .level-container:nth-child(8n+2) { transform: translateX(52px); }
+    .level-container:nth-child(8n+3) { transform: translateX(78px); }
+    .level-container:nth-child(8n+4) { transform: translateX(52px); }
+    .level-container:nth-child(8n+5) { transform: translateX(0); }
+    .level-container:nth-child(8n+6) { transform: translateX(-52px); }
+    .level-container:nth-child(8n+7) { transform: translateX(-78px); }
+    .level-container:nth-child(8n+8) { transform: translateX(-52px); }
+
+    .level {
+        width: 76px;
+        height: 76px;
+
+        border-radius: 50%;
+
+        font-family: 'Comfortaa', sans-serif;
+        font-weight: 700;
+        font-size: 20px;
+
+        cursor: pointer;
+        transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .level:active {
+        transform: scale(0.93);
+    }
+
+    /* пройденная тема */
+    .level--done {
+        border: none;
+        color: #3a2c05;
+        background: linear-gradient(160deg, var(--gold-soft), var(--gold));
+        box-shadow:
+            0 0 18px rgba(212, 175, 55, 0.55),
+            inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    /* открытая, но не пройденная тема */
+    .level--current {
+        color: var(--text-light);
+        background: var(--glass-bg-strong);
+        backdrop-filter: blur(var(--glass-blur));
+        -webkit-backdrop-filter: blur(var(--glass-blur));
+        border: 1.5px solid var(--gold);
+        box-shadow: 0 0 14px rgba(212, 175, 55, 0.3);
+    }
+
+    .level--current.is-open {
+        box-shadow:
+            0 0 0 3px var(--gold-dim),
+            0 0 26px rgba(212, 175, 55, 0.6);
+    }
+
+    /* закрытая тема */
+    .level--locked {
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text-muted);
+        cursor: not-allowed;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .level--locked svg {
+        width: 24px;
+        height: 24px;
+        stroke: var(--text-muted);
+        fill: none;
+    }
+
+    .theme-card {
+        display: none;
+
+        position: absolute;
+
+        left: 50%;
+        bottom: 92px;
+
+        transform: translateX(-50%);
+
+        width: 210px;
+        padding: 10px 18px 18px;
+
+        text-align: center;
+
+        z-index: 100;
+    }
+
+    .theme-card__progress {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        margin: 0 0 16px;
+    }
+
+    .theme-card__progress .progress-bar {
+        flex: 1;
+    }
+
+    .theme-card__progress-label {
+        font-size: 11px;
+        color: var(--text-muted);
+        white-space: nowrap;
+    }
+
+    .theme-card h3 {
+        font-size: 16px;
+        margin-bottom: 12px;
+    }
+
+    .theme-card form {
+        margin: 0;
+    }
+
+    .theme-card__start {
+        margin-top: 4px;
+        padding: 10px 22px;
+
+        border: none;
+        border-radius: 14px;
+
+        font-family: 'Rubik', sans-serif;
+        font-weight: 600;
+
+        color: #3a2c05;
+        background: linear-gradient(160deg, var(--gold-soft), var(--gold));
+
+        cursor: pointer;
+    }
+
+    .theme-card__start--locked {
+        color: var(--text-muted);
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        cursor: not-allowed;
+    }
+
+    .map-fog {
+        position: relative;
+        z-index: 1;
+
+        width: 100%;
+        margin-top: 10px;
+
+        padding: 34px 20px;
+
+        text-align: center;
+
+        color: var(--text-muted);
+        font-size: 13px;
+
+        background: radial-gradient(ellipse 80% 100% at 50% 100%, rgba(255, 255, 255, 0.08), transparent 75%);
+    }
+
+</style>
+
+<script>
+
+    function closeAllCards() {
+
+        document.querySelectorAll(".theme-card").forEach(card => {
+            card.style.display = "none";
+            card.style.top = "";
+            card.style.bottom = "92px";
+        });
+
+        document.querySelectorAll(".level--current").forEach(btn => {
+            btn.classList.remove("is-open");
+        });
+
+        document.querySelectorAll(".level-container").forEach(container => {
+            container.classList.remove("is-active");
+        });
+
+    }
+
+    function openTheme(id) {
+
+        closeAllCards();
+
+        let card = document.getElementById("card-" + id);
+        let level = document.getElementById("level-" + id);
+
+        card.style.display = "block";
+        card.closest(".level-container").classList.add("is-active");
+        if (level) level.classList.add("is-open");
+
+        requestAnimationFrame(() => {
+
+            let rect = card.getBoundingClientRect();
+
+            if (rect.top < 0) {
+                card.style.bottom = "auto";
+                card.style.top = "92px";
+            }
+
+        });
+
+    }
+
+    document.addEventListener("click", function (e) {
+        if (e.target.closest(".level-container")) return;
+        closeAllCards();
+    });
+
+    window.addEventListener("scroll", closeAllCards);
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        let first = document.getElementById("level-1");
+
+        if (first) {
+            first.scrollIntoView({ block: "center" });
+        }
+
+        document.querySelector(".map").classList.add("is-ready");
+
+    });
+
+</script>
+
+{% endblock %}
